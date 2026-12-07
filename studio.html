@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Booth Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* VOICE: calm back-of-house workshop for the booth, precise and friendly
+   IDEA: the booth maker's bench: velvet swatch strip on top, live booth and strip proofs above the controls
+   PICTURE: a live miniature of the real booth page and a full strip proof, both updating as you edit
+   COLOUR and TYPE: ivory bench, bordeaux accent, Cormorant Garamond headings over Montserrat controls
+   LAYOUT: velvet header, themes list | proofs then settings, sticky save bar */
+:root{color-scheme:light;--bg:#f6f0e6;--panel:#fffdf9;--ink:#2b1d16;--muted:#6f5c4b;--line:#e2d4c1;--acc:#6b1420;--acc2:#f3e3d6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance}
+.top{background:linear-gradient(#0000 50%,#0006),repeating-linear-gradient(90deg,#4a0810 0,#7a131d 16px,#ad2736 30px,#8a1823 44px,#590b14 60px,#4a0810 72px);color:#f7ecd9;padding:16px max(4vw,14px)}
+.top .in{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.top h1{font-size:clamp(26px,4vw,34px);margin-right:auto}
+.top a{color:#f7ecd9;font-weight:600;text-underline-offset:4px;padding:10px 4px}
+.pillc{padding:6px 12px;border-radius:99px;background:#0005;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;max-width:1280px;margin:16px auto 0;padding:0 max(4vw,14px)}
+.tab{font:600 15px Montserrat,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:#efe5d8;color:var(--ink);cursor:pointer}
+.tab[aria-selected=true]{background:var(--panel)}
+main{max-width:1280px;margin:0 auto;padding:0 max(4vw,14px) 120px}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:clamp(16px,3vw,28px)}
+.cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:clamp(18px,3vw,32px)}
+.side h2{font-size:22px;margin-bottom:10px}
+.tlist{display:grid;gap:8px;margin-bottom:12px}
+.titem{display:grid;gap:2px;text-align:start;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:600 15px Montserrat,sans-serif;color:var(--ink)}
+.titem small{font-weight:500;color:var(--muted);font-size:13px}
+.titem[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.live{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;vertical-align:1px}
+.btn{font:600 15px Montserrat,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-align:center}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.warn{color:#9b1c1c}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.proof{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(14px,2.5vw,26px);align-items:center;padding:clamp(14px,2.4vw,24px);border-radius:14px;background:#efe6da;margin-bottom:22px}
+.proof .cap{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.proof .cap p{margin:0;color:var(--muted);font-size:14px}
+.bp{position:relative;aspect-ratio:1100/900;overflow:hidden;border-radius:10px;background:#1a0d0f;box-shadow:0 10px 26px #0004}
+.bp iframe{position:absolute;left:0;top:0;width:1100px;height:900px;border:0;transform-origin:0 0;transform:scale(var(--s,.4));pointer-events:none}
+.proof a{color:var(--acc);font-weight:600}
+.sk{display:block;width:100%;height:44px;border-radius:8px;box-shadow:inset 0 0 0 1px #0002}
+.sk-curtain{background:repeating-linear-gradient(90deg,#4a0810 0,#7a131d 6px,#ad2736 11px,#8a1823 16px,#4a0810 22px)}
+.sk-airplane{background:radial-gradient(ellipse 22% 38% at 50% 50%,#9cc3e4 0 62%,#f7f7f5 66% 86%,#0000 90%),#dfe2e5}
+.sk-payphone{background:linear-gradient(#2a6fc0 0 30%,#0000 30%),linear-gradient(135deg,#f4f6f8,#aab2ba)}
+.sk-telephone{background:radial-gradient(circle at 50% 62%,#f7efe6 0 16%,#c1121f 18% 40%,#0000 42%),#f3e6da}
+.sk-tv{background:radial-gradient(ellipse 24% 32% at 38% 50%,#d6c9b8 0 70%,#15100c 74%,#0000 80%),repeating-linear-gradient(92deg,#6b3a1c 0 5px,#7a4626 5px 8px)}
+.sk-mirror{background:radial-gradient(circle,#fff6d8 0 3px,#ffd27a66 4px 5px,#0000 6px) 0 0/11px 11px,#f2d7d0}
+.strip{display:grid;place-items:center}
+.strip canvas{display:block;max-width:100%;max-height:520px;width:auto;height:auto;box-shadow:0 12px 30px #0003}
+fieldset{border:0;margin:0 0 26px;padding:0;display:grid;gap:14px}
+legend{font:600 24px "Cormorant Garamond",serif;margin-bottom:6px;padding:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label.f,.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+.f small{font-weight:500;color:var(--muted)}
+input[type=text],input[type=url],input[type=password],select{font:500 16px Montserrat,sans-serif;padding:10px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+input[type=color]{width:52px;height:44px;padding:3px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 14px Montserrat,sans-serif;min-height:42px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{display:grid;gap:4px;justify-items:center;padding:4px;border:2px solid transparent;border-radius:12px;background:none;cursor:pointer;font:600 12px Montserrat,sans-serif;color:var(--ink);width:88px}
+.sw button i{display:block;width:100%;height:44px;border-radius:8px;box-shadow:inset 0 0 0 1px #0002}
+.sw button[aria-pressed=true]{border-color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:center;min-height:40px;font-weight:600;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.frames{display:grid;gap:12px}
+.fcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.fcard img{display:block;height:150px;width:auto;box-shadow:0 4px 12px #0002}
+.fcard .fields{display:grid;gap:10px}
+.colors{display:flex;flex-wrap:wrap;gap:14px}
+.colors label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.artrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.artrow b{min-width:7.5em}
+.ok{color:#2f6b2f;font-weight:600}.miss{color:#9b1c1c;font-weight:600}
+.note{margin:0;color:var(--muted);font-size:14px}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fffdf9f2;border-top:1px solid var(--line);backdrop-filter:blur(6px);padding:12px max(4vw,14px)}
+.save .in{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.save p{margin:0 auto 0 0;font-weight:600}
+.save p.dirty{color:#9b4d12}
+.status{margin:0;padding:12px 14px;border-radius:10px;background:#f1e6d6;font-weight:600}
+.status.good{background:#e3eedb}.status.bad{background:#f6dcd8}
+.guide{max-width:760px;display:grid;gap:18px}
+.guide ol{margin:0;padding-left:1.3em;display:grid;gap:10px}
+.guide li::marker{font-weight:700;color:var(--acc)}
+pre{margin:0;max-height:320px;overflow:auto;padding:14px;border-radius:10px;background:#211715;color:#f3e7d6;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+code{font:13px ui-monospace,Menlo,monospace;background:#efe5d8;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #c98a2e;outline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.tlist{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+@media(max-width:620px){.proof,.grid2{grid-template-columns:minmax(0,1fr)}.fcard{grid-template-columns:minmax(0,1fr)}.fcard img{height:120px}.strip canvas{max-height:420px}}
+</style>
+<script src="core.js?v=8"></script>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>Photo Booth Studio</h1>
+  <span class="pillc" id="connPill">This device only</span>
+  <a href="index.html">Open booth</a><a href="print.html">Print station</a><a href="send.html">Send photos</a><a href="styles.html" target="_blank" rel="noopener">Client lookbook</a>
+</div></header>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="tabThemes" aria-selected="true" aria-controls="vThemes">Themes</button>
+  <button class="tab" role="tab" id="tabSetup" aria-selected="false" aria-controls="vSetup">Connect and set up</button>
+</div>
+<main>
+  <section class="view" id="vThemes" role="tabpanel" aria-labelledby="tabThemes">
+    <div class="cols">
+      <aside class="side">
+        <h2>Themes</h2>
+        <div class="tlist" id="tlist"></div>
+        <div class="row"><button class="btn" id="newTheme" type="button">New theme</button><button class="btn" id="dupTheme" type="button">Duplicate</button></div>
+      </aside>
+      <div>
+        <div class="proof" id="proof">
+          <div class="bp" id="bp"><iframe id="bpFrame" src="index.html#preview" title="Booth preview" tabindex="-1"></iframe></div>
+          <div class="strip" id="stripBox"></div>
+          <div class="cap"><p>Previews use sample photos. <a href="index.html#preview" target="_blank" rel="noopener">Open the booth preview full size</a></p><div class="row" id="proofCtl"></div></div>
+        </div>
+        <div id="editor"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="vSetup" role="tabpanel" aria-labelledby="tabSetup" hidden>
+    <div class="guide">
+      <h2 style="font-size:30px">Connect Google Drive</h2>
+      <p class="status" id="sStatus"></p>
+      <div id="sForm" style="display:grid;gap:12px">
+        <label class="f">Backend link (Web app URL)<input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+        <label class="f">Passphrase (the KEY in your script)<input id="cKey" type="password" autocomplete="off"></label>
+        <div class="row"><button class="btn pri" id="cGo" type="button">Connect</button></div>
+      </div>
+      <div id="sConnected" class="row">
+        <a class="btn" id="driveLink" href="#" target="_blank" rel="noopener">Open the Drive folder</a>
+        <button class="btn" id="reloadDrive" type="button">Reload themes from Drive</button>
+        <button class="btn warn" id="cOff" type="button">Disconnect this device</button>
+      </div>
+      <div id="sLinks" style="display:grid;gap:10px">
+        <h3 style="font-size:24px">Set up your other devices in one tap</h3>
+        <p class="note">Copy a link, send it to the other device (AirDrop, Notes or a message to yourself) and open it there. It connects that device automatically. The links contain your passphrase, so keep them to yourself.</p>
+        <div class="row"><button class="btn" data-link="index.html" type="button">Copy booth link</button><button class="btn" data-link="print.html" type="button">Copy print station link</button><button class="btn" data-link="studio.html" type="button">Copy Studio link</button><button class="btn" data-link="send.html" type="button">Copy Send photos link</button></div>
+        <p class="note" id="linkMsg" aria-live="polite"></p>
+      </div>
+
+      <h2 style="font-size:30px;margin-top:10px">First-time setup</h2>
+      <ol>
+        <li><b>Put the kit online.</b> Create a free account at <code>github.com</code> and a <b>Public</b> repository called <code>photobooth</code>. Upload all the kit's files, then go to Settings, Pages and choose <b>Deploy from a branch</b>, <b>main</b>, <b>/ (root)</b>. Your link becomes <code>USERNAME.github.io/photobooth</code>.</li>
+        <li><b>Make your Drive backend.</b> Open <code>script.google.com</code>, click <b>New project</b>, delete what's there and paste the script below. Change <code>KEY</code> on line 19 to your own passphrase and click <b>Save</b>.</li>
+        <li><b>Deploy it.</b> Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and choose <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>. Google asks you to allow access: pick your account, click <b>Advanced</b>, then <b>Go to … (unsafe)</b> and <b>Allow</b>. It's your own script, so this warning is expected.</li>
+        <li><b>Connect.</b> Copy the <b>Web app URL</b> and paste it above with your passphrase. A <b>Photo Booth</b> folder appears in your Google Drive.</li>
+        <li><b>Set up the booth iPad and the print laptop</b> with the links above. On the iPad, open the booth in Safari, allow the camera, then use Share, <b>Add to Home Screen</b> for a full-screen kiosk. Guided Access (Settings, Accessibility) keeps guests inside it.</li>
+      </ol>
+      <p class="note">“Anyone” only means the link can be reached. Nothing is read or saved without your passphrase. If you change the script later, use Deploy, Manage deployments, the pencil, Version: New version.</p>
+      <div class="row" style="justify-content:space-between"><h3 style="font-size:22px">The backend script (Code.gs)</h3><button class="btn" id="copyCode" type="button">Copy script</button></div>
+      <pre id="code">Loading the script…</pre>
+    </div>
+  </section>
+</main>
+<div class="save" id="saveBar"><div class="in">
+  <p id="saveMsg" aria-live="polite">Loading…</p>
+  <button class="btn" id="makeLive" type="button">Use on the booth</button>
+  <button class="btn pri" id="saveBtn" type="button">Save changes</button>
+</div></div>
+<input type="file" id="artIn" accept="image/*" hidden>
+
+<script>
+if(window.PB&&PB.DECOR_COLOURS){
+const $=id=>document.getElementById(id),E=PB.esc;
+PB.readSetupHash();
+let data={active:'default',themes:[PB.defaultTheme()]},sel='default',dirty=false,pv={layout:'grid',frame:''},artTarget=null,pq=0;
+const T=()=>data.themes.find(t=>t.id===sel)||data.themes[0];
+
+function setDirty(v){dirty=v;const m=$('saveMsg');m.classList.toggle('dirty',v);if(v)m.textContent='Unsaved changes';}
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+function connUI(){
+  const c=PB.connected();
+  $('connPill').textContent=c?'Google Drive connected':'This device only';
+  $('sStatus').className='status '+(c?'good':'');
+  $('sStatus').textContent=c?'Connected. Themes save to your Google Drive and every booth strip backs up there.':'Not connected. Themes save on this device only, and strips are not backed up.';
+  $('sForm').hidden=c;$('sConnected').hidden=!c;$('sLinks').hidden=!c;
+  const f=PB.ls.get('pb-folder','');$('driveLink').hidden=!f;if(f)$('driveLink').href=f;
+}
+
+/* ---------- Themes list ---------- */
+function renderList(){
+  $('tlist').innerHTML=data.themes.map(t=>`<button class="titem" type="button" data-id="${E(t.id)}" aria-current="${t.id===sel}"><span>${E(t.name||'Untitled')}${t.id===data.active?'<span class="live">Live</span>':''}</span><small>${E(t.title)}${t.date?' · '+E(t.date):''}</small></button>`).join('');
+  $('makeLive').disabled=T().id===data.active;
+  $('makeLive').textContent=T().id===data.active?'Live on the booth':'Use on the booth';
+}
+$('tlist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;sel=b.dataset.id;pv={layout:T().layout,frame:T().frames[0].id};renderAll()};
+$('newTheme').onclick=()=>{const t=PB.defaultTheme();t.id=PB.uid();t.name='New theme';t.title='Your names';t.frames=PB.defaultFrames();data.themes.push(t);sel=t.id;pv={layout:t.layout,frame:t.frames[0].id};setDirty(true);renderAll()};
+$('dupTheme').onclick=()=>{const t=PB.clone(T());t.id=PB.uid();t.name=(t.name||'Theme')+' copy';data.themes.push(t);sel=t.id;setDirty(true);renderAll()};
+
+/* ---------- Editor ---------- */
+const seg=(key,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-set="${key}" data-v="${E(v)}" aria-pressed="${String(v)===String(val)}">${E(l)}</button>`).join('')}</div>`;
+const fontSel=(attr,val)=>`<select ${attr}>${PB.FONTS.map(([f,k])=>`<option value="${E(f)}"${f===val?' selected':''}>${E(f)} (${k})</option>`).join('')}</select>`;
+function renderEditor(){
+  const t=T();
+  if(!t.frames.some(f=>f.id===pv.frame))pv.frame=t.frames[0].id;
+  if(!t.layouts.includes(pv.layout))pv.layout=t.layouts[0];
+  $('proofCtl').innerHTML=`${t.layouts.length>1?seg('pvLayout',t.layouts.map(l=>[l,PB.LAYOUTS[l].label]),pv.layout):''}
+      <select id="pvFrame" aria-label="Frame to preview" style="width:auto">${t.frames.map(f=>`<option value="${E(f.id)}"${f.id===pv.frame?' selected':''}>${E(f.label)}</option>`).join('')}</select>`;
+  const usesBtn=['curtain','airplane','mirror'].includes(t.skin);
+  $('editor').innerHTML=`
+  <fieldset><legend>Event</legend>
+    <div class="grid2">
+      <label class="f">Theme name <small>Also the Drive folder name for this event's strips</small><input type="text" data-k="name" value="${E(t.name)}" maxlength="60"></label>
+      <label class="f">Names on the sign and strip<input type="text" data-k="title" value="${E(t.title)}" maxlength="40"></label>
+      <label class="f">Date line<input type="text" data-k="date" value="${E(t.date)}" maxlength="40"></label>
+      <label class="f">Extra line <small>Optional, such as a hashtag</small><input type="text" data-k="line" value="${E(t.line)}" maxlength="40"></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Booth look</legend>
+    <div class="f">Booth style<div class="sw">${Object.entries(PB.SKINS).map(([k,v])=>`<button type="button" data-set="skin" data-v="${k}" aria-pressed="${k===t.skin}"><i class="sk sk-${k}"></i>${E(v.label)}</button>`).join('')}</div>
+      <div class="row"><button class="btn sm" type="button" id="matchLook">Use the ${E(PB.SKINS[t.skin].label.toLowerCase())} colours and frames</button><span class="note">Swaps in the matching strip frames. Your own artwork frames stay.</span></div></div>
+    <div class="f"${t.skin==='curtain'?'':' hidden'}>Curtain colour<div class="sw">${Object.entries(PB.BACKDROPS).map(([k,b])=>`<button type="button" data-set="backdrop" data-v="${k}" aria-pressed="${k===t.backdrop}"><i style="background:repeating-linear-gradient(90deg,${b.c[0]} 0,${b.c[1]} 6px,${b.c[2]} 11px,${b.c[3]} 16px,${b.c[0]} 22px)"></i>${E(b.label)}</button>`).join('')}</div></div>
+    <div class="f">Nameplate metal${seg('plate',Object.entries(PB.PLATES).map(([k,p])=>[k,p.label]),t.plate)}</div>
+    <div class="f"${usesBtn?'':' hidden'}>Start button<div class="sw">${Object.entries(PB.BUTTONS).map(([k,b])=>`<button type="button" data-set="button" data-v="${k}" aria-pressed="${k===t.button}"><i style="background:${b.bg};border-radius:50%;width:44px"></i>${E(b.label)}</button>`).join('')}</div></div>
+    <label class="f" style="max-width:360px">Nameplate font${fontSel('data-k="titleFont"',t.titleFont)}</label>
+  </fieldset>
+  <fieldset><legend>Photos</legend>
+    <div class="f">Layouts guests can choose
+      <div class="row"><label class="chk"><input type="checkbox" data-lay="grid"${t.layouts.includes('grid')?' checked':''}> ${PB.LAYOUTS.grid.long}</label>
+      <label class="chk"><input type="checkbox" data-lay="vertical"${t.layouts.includes('vertical')?' checked':''}> ${PB.LAYOUTS.vertical.long}</label></div></div>
+    <div class="grid2">
+      ${t.layouts.length>1?`<div class="f">Starts on${seg('layout',t.layouts.map(l=>[l,PB.LAYOUTS[l].label]),t.layout)}</div>`:''}
+      <div class="f">Starts in${seg('colour',[['true','Colour'],['false','B&W']],String(t.colour))}</div>
+      <div class="f">Countdown${seg('countdown',[[3,'3 seconds'],[5,'5 seconds'],[10,'10 seconds']],t.countdown)}</div>
+    </div>
+  </fieldset>
+  <fieldset><legend>Frames guests can choose</legend>
+    <p class="note">Design a frame here, or upload your own artwork made in Canva or similar. Download the template first so you know where the 4 photos sit.</p>
+    <div class="frames" id="frameList">${t.frames.map((f,i)=>frameCard(t,f,i)).join('')}</div>
+    <div class="row"><button class="btn" type="button" data-add="design">Add a designed frame</button><button class="btn" type="button" data-add="art">Add your own artwork</button></div>
+  </fieldset>
+  <fieldset><legend>Remove</legend>
+    <div class="row"><button class="btn warn" type="button" id="delTheme"${data.themes.length<2?' disabled':''}>Delete this theme</button>${data.themes.length<2?'<span class="note">Keep at least one theme.</span>':''}</div>
+  </fieldset>`;
+  updateProof();
+}
+function frameCard(t,f,i){
+  const head=`<label class="f">Frame name<input type="text" data-fi="${i}" data-fk="label" value="${E(f.label)}" maxlength="24"></label>`;
+  const body=f.kind==='art'
+    ?t.layouts.map(l=>{const L=PB.LAYOUTS[l];return `<div class="artrow"><b>${L.label} artwork</b><span class="${f.art&&f.art[l]?'ok':'miss'}">${f.art&&f.art[l]?'Uploaded':'Not uploaded yet'}</span>
+      <button class="btn sm" type="button" data-up="${i}" data-l="${l}">Upload ${L.W} × ${L.H} image</button><button class="btn sm" type="button" data-tpl="${l}">Template</button></div>`}).join('')
+    :`<label class="f">Strip design<select data-fi="${i}" data-fk="decor">${Object.entries(PB.DECORS).map(([k,l])=>`<option value="${k}"${k===f.decor?' selected':''}>${l}</option>`).join('')}</select></label>
+      ${f.decor==='boarding'||f.decor==='window'?`<div class="colors"><label>From<input type="text" data-fi="${i}" data-fk="from" value="${E(f.from)}" maxlength="6" style="width:110px"></label><label>To<input type="text" data-fi="${i}" data-fk="to" value="${E(f.to)}" maxlength="6" style="width:110px"></label></div>`:''}
+      <div class="colors">${(PB.DECOR_COLOURS[f.decor]||PB.DECOR_COLOURS.classic).map((lab,j)=>{const k=['bg','ink','accent'][j];return `<label>${E(lab)}<input type="color" data-fi="${i}" data-fk="${k}" value="${E(f[k])}"></label>`}).join('')}</div>
+      <label class="f">Font for the names${fontSel(`data-fi="${i}" data-fk="font"`,f.font)}</label>`;
+  return `<div class="fcard"><img data-thumb="${i}" alt="${E(f.label)} frame preview"><div class="fields">${head}${body}
+    <div class="row">${i>0?`<button class="btn sm" type="button" data-up1="${i}">Move up</button>`:''}${t.frames.length>1?`<button class="btn sm warn" type="button" data-rm="${i}">Remove</button>`:''}</div></div></div>`;
+}
+
+/* ---------- Proofs ---------- */
+const bpRO=new ResizeObserver(()=>{$('bp').style.setProperty('--s',($('bp').clientWidth/1100).toFixed(4))});bpRO.observe($('bp'));
+function updateProof(){clearTimeout(pq);pq=setTimeout(drawProof,90)}
+async function drawProof(){
+  const t=T();
+  PB.ls.set('pb-preview',{theme:t,frame:pv.frame,layout:pv.layout});
+  const f=t.frames.find(x=>x.id===pv.frame)||t.frames[0],art=await PB.frameArt(f,pv.layout);
+  const c=PB.renderCanvas({theme:t,frame:f,layout:pv.layout,art,sample:true,tone:t.colour?'colour':'bw',scale:.42});
+  const box=$('stripBox');if(!box)return;box.replaceChildren(c);
+  const L=PB.LAYOUTS[pv.layout],arts=await Promise.all(t.frames.map(fr=>PB.frameArt(fr,pv.layout)));
+  t.frames.forEach((fr,i)=>{const img=document.querySelector(`[data-thumb="${i}"]`);if(img)img.src=PB.renderCanvas({theme:t,frame:fr,layout:pv.layout,art:arts[i],sample:true,scale:150/L.H}).toDataURL('image/jpeg',.85)});
+}
+function renderAll(){renderList();renderEditor()}
+
+/* ---------- Editing ---------- */
+$('editor').addEventListener('input',e=>{
+  const el=e.target,t=T();
+  if(el.dataset.k){t[el.dataset.k]=el.value;setDirty(true);if(['name','title','date'].includes(el.dataset.k))renderList();updateProof();return}
+  if(el.dataset.fk){const f=t.frames[+el.dataset.fi];f[el.dataset.fk]=el.value;setDirty(true);if(el.dataset.fk==='label'){const o=document.querySelector(`#pvFrame option[value="${CSS.escape(f.id)}"]`);if(o)o.textContent=el.value}updateProof()}
+});
+$('proofCtl').addEventListener('change',e=>{if(e.target.id==='pvFrame'){pv.frame=e.target.value;updateProof()}});
+$('proofCtl').addEventListener('click',e=>{const b=e.target.closest('[data-set=pvLayout]');if(b){pv.layout=b.dataset.v;renderEditor()}});
+$('editor').addEventListener('change',e=>{
+  const el=e.target,t=T();
+  if(el.dataset.fk==='decor'){renderEditor();return}
+  if(el.dataset.lay){const on=t.layouts.filter(l=>l!==el.dataset.lay);if(el.checked)on.push(el.dataset.lay);if(!on.length){el.checked=true;return}
+    t.layouts=['grid','vertical'].filter(l=>on.includes(l));if(!t.layouts.includes(t.layout))t.layout=t.layouts[0];setDirty(true);renderEditor()}
+});
+$('editor').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const t=T();
+  if(b.id==='matchLook'){PB.applySkinLook(t,t.skin);pv.frame=t.frames[0].id;setDirty(true);renderEditor();return}
+  if(b.dataset.set){const k=b.dataset.set,v=b.dataset.v;
+    t[k]=k==='colour'?v==='true':k==='countdown'?+v:v;
+    if(k==='layout')pv.layout=v;setDirty(true);renderEditor();return}
+  if(b.dataset.add){const f=b.dataset.add==='art'?{id:PB.uid(),label:'My artwork',kind:'art',art:{grid:null,vertical:null}}:{id:PB.uid(),label:'New frame',kind:'design',decor:'classic',bg:'#ffffff',ink:'#2b1d16',accent:'#d8c9b4',font:'Cormorant Garamond',from:'SIN',to:'LOVE'};
+    t.frames.push(f);pv.frame=f.id;setDirty(true);renderEditor();return}
+  if(b.dataset.rm){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';return}t.frames.splice(+b.dataset.rm,1);setDirty(true);renderEditor();return}
+  if(b.dataset.up1){const i=+b.dataset.up1;[t.frames[i-1],t.frames[i]]=[t.frames[i],t.frames[i-1]];setDirty(true);renderEditor();return}
+  if(b.dataset.tpl){const L=PB.LAYOUTS[b.dataset.tpl];PB.templateCanvas(b.dataset.tpl).toBlob(bl=>PB.saveFile(bl,`photo-booth-template-${b.dataset.tpl}-${L.W}x${L.H}.png`).catch(()=>{}),'image/png');return}
+  if(b.dataset.up){artTarget={fi:+b.dataset.up,layout:b.dataset.l,btn:b};$('artIn').click();return}
+  if(b.id==='delTheme'){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete this theme';return}
+    data.themes=data.themes.filter(x=>x.id!==t.id);if(data.active===t.id)data.active=data.themes[0].id;sel=data.themes[0].id;setDirty(true);renderAll()}
+});
+$('artIn').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file||!artTarget)return;
+  const {fi,layout,btn}=artTarget,t=T(),f=t.frames[fi],L=PB.LAYOUTS[layout];
+  btn.disabled=true;btn.textContent='Preparing…';
+  try{
+    const u=URL.createObjectURL(file),img=await PB.loadImage(u);URL.revokeObjectURL(u);
+    const ratio=(img.naturalWidth/img.naturalHeight)/(L.W/L.H);
+    const c=document.createElement('canvas');c.width=L.W;c.height=L.H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,L.W,L.H);PB.drawCover(x,img,0,0,L.W,L.H);
+    btn.textContent=PB.connected()?'Uploading to Drive…':'Saving…';
+    const id=await PB.saveAsset(c.toDataURL('image/jpeg',.92),`${PB.slug(t.name)}-${PB.slug(f.label)}-${layout}.jpg`);
+    f.art=Object.assign({grid:null,vertical:null},f.art||{});f.art[layout]=id;pv.frame=f.id;pv.layout=layout;
+    setDirty(true);renderEditor();
+    $('saveMsg').textContent=Math.abs(ratio-1)>.03?`Artwork added, but it was ${img.naturalWidth} × ${img.naturalHeight} so the edges were trimmed to fit ${L.W} × ${L.H}. Save to keep it.`:'Artwork added. Save to keep it.';
+  }catch(err){btn.disabled=false;btn.textContent='Upload failed, try again';$('saveMsg').textContent=PB.errText(err)}
+};
+
+/* ---------- Save ---------- */
+async function save(){
+  const b=$('saveBtn');b.disabled=true;b.textContent='Saving…';
+  try{await PB.saveThemes(data);setDirty(false);$('saveMsg').textContent=(PB.connected()?'Saved to Google Drive at ':'Saved on this device at ')+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'. The booth picks it up within 2 minutes.'}
+  catch(e){$('saveMsg').textContent='Not saved: '+PB.errText(e);$('saveMsg').classList.add('dirty')}
+  b.disabled=false;b.textContent='Save changes';
+}
+$('saveBtn').onclick=save;
+$('makeLive').onclick=()=>{data.active=T().id;renderList();save()};
+
+/* ---------- Setup tab ---------- */
+function showTab(setup){$('tabThemes').setAttribute('aria-selected',String(!setup));$('tabSetup').setAttribute('aria-selected',String(setup));$('vThemes').hidden=setup;$('vSetup').hidden=!setup;$('saveBar').hidden=setup}
+$('tabThemes').onclick=()=>showTab(false);$('tabSetup').onclick=()=>showTab(true);
+$('cGo').onclick=async()=>{
+  const s=$('sStatus');s.className='status';s.textContent='Connecting…';
+  try{const r=await PB.connect($('cUrl').value,$('cKey').value);$('cKey').value='';if(r.folder)PB.ls.set('pb-folder',r.folder);
+    const remote=(await PB.api('getThemes',{},25000)).data;
+    if(remote&&Array.isArray(remote.themes)&&remote.themes.length){data=(await PB.loadThemes()).data}else{await PB.saveThemes(data)}
+    sel=data.themes.some(t=>t.id===sel)?sel:data.active;connUI();renderAll();setDirty(false);$('saveMsg').textContent='Connected to Google Drive.'}
+  catch(e){s.className='status bad';s.textContent=PB.errText(e)}
+};
+$('cOff').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to disconnect';return}PB.disconnect();PB.ls.set('pb-folder','');delete b.dataset.sure;b.textContent='Disconnect this device';connUI()};
+$('reloadDrive').onclick=async e=>{const b=e.target;if(dirty&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Unsaved changes will be lost. Tap again';return}delete b.dataset.sure;b.textContent='Loading…';await load();b.textContent='Reload themes from Drive'};
+$('sLinks').onclick=async e=>{const b=e.target.closest('[data-link]');if(!b)return;const link=PB.setupLink(b.dataset.link);
+  try{await navigator.clipboard.writeText(link);$('linkMsg').textContent='Copied. Open it on the other device.'}catch(err){$('linkMsg').textContent=link}};
+$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copyCode').textContent='Copied'}catch(e){$('copyCode').textContent='Select the text below to copy'}};
+fetch('Code.gs').then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{$('code').textContent=s}).catch(()=>{$('code').textContent='Open Code.gs from the photo booth folder and copy everything in it.'});
+
+async function load(){
+  const r=await PB.loadThemes();data=r.data;
+  if(!data.themes.some(t=>t.id===sel))sel=data.active;
+  pv={layout:T().layout,frame:T().frames[0].id};setDirty(false);renderAll();
+  $('saveMsg').textContent=r.source==='drive'?'Loaded from Google Drive.':r.source==='cache'?'Showing the last saved copy. '+r.error:'Themes are saved on this device. Connect Google Drive to use them on other devices.';
+}
+connUI();
+if(!PB.connected()&&location.hash==='#setup')showTab(true);
+load();
+PB.fontsReady().then(updateProof);
+}else{
+document.body.innerHTML='<div style="max-width:560px;margin:56px auto;padding:0 22px;font:17px/1.55 system-ui,sans-serif;color:#2a1a1c"><h2 style="font-family:Georgia,serif">Open the Studio from your website</h2><p>The Studio needs <b>core.js</b> in the same folder. This happens when studio.html is opened on its own, for example as a file preview, or when core.js on your site is missing or from an older kit.</p><p>Upload the latest <b>core.js</b> next to studio.html, then open <b>your-site/studio.html</b>.</p></div>';
+}
+</script>
+</body>
+</html>

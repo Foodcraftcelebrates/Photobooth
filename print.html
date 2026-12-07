@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print station</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* VOICE: a quiet print desk at the side of the dance floor, clear at a glance
+   IDEA: the booth's print tray: strips land here as they are taken
+   PICTURE: a live wall of the night's strips, newest first, each one tap-to-print
+   COLOUR and TYPE: dark velvet desk, ivory prints, brass for the one action; Cormorant Garamond with Montserrat controls
+   LAYOUT: header with event and options, live status, strip wall */
+:root{color-scheme:dark;--bg:#1a0d0f;--panel:#26151a;--ink:#f7ecd9;--muted:#d6bea1;--line:#4b2f33;--brass:#e2bf83}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.1}
+.top{background:linear-gradient(#0000 50%,#0007),repeating-linear-gradient(90deg,#4a0810 0,#7a131d 16px,#ad2736 30px,#8a1823 44px,#590b14 60px,#4a0810 72px);padding:16px max(4vw,14px)}
+.in{max-width:1280px;margin:0 auto}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.top h1{font-size:clamp(26px,4vw,34px);margin-right:auto}
+.top a{color:var(--ink);font-weight:600;text-underline-offset:4px;padding:10px 4px}
+.bar{padding:18px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .in{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:end}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+select,input[type=text],input[type=url],input[type=password]{font:500 16px Montserrat,sans-serif;padding:10px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#140a0c;color:var(--ink);width:100%}
+.chk{display:flex;gap:10px;align-items:center;min-height:46px;font-weight:600;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--brass);flex:none}
+.btn{font:600 15px Montserrat,sans-serif;min-height:44px;padding:10px 18px;border-radius:99px;border:1.5px solid var(--line);background:#140a0c;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.pri{border:0;background:linear-gradient(#f5dfae,#c99a5c);color:#3a2210}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{padding:20px max(4vw,14px) 60px}
+.status{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:18px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:#8a7a6a;display:inline-block;margin-right:8px;vertical-align:1px}
+.dot.on{background:#7fd18a;box-shadow:0 0 0 4px #7fd18a33}.dot.bad{background:#e0645a}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px}
+.card{display:grid;gap:10px;justify-items:center;align-content:start;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);position:relative}
+.card img{display:block;height:260px;max-width:100%;width:auto;object-fit:contain;box-shadow:0 10px 24px #000a}
+.card .meta{font-size:13px;color:var(--muted)}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.badge{position:absolute;top:10px;left:10px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--brass);color:#3a2210}
+.badge.done{background:#3e5c43;color:#e7f5e8}
+.card.fresh{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:14px}
+.empty h2{font-size:30px;color:var(--ink);margin-bottom:8px}
+.connect{max-width:560px;display:grid;gap:12px;padding:22px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.note{margin:0;color:var(--muted);font-size:14px}
+.err{color:#ffb4aa}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+[hidden]{display:none!important}
+#sheet{display:none}
+@media print{
+  body{background:#fff}
+  body>*:not(#sheet){display:none!important}
+  #sheet{display:flex!important;justify-content:center;align-items:center;width:4in;height:6in;margin:0 auto;overflow:hidden;break-after:page}
+  #sheet img{display:block;height:6in;width:auto;max-width:4in;object-fit:contain}
+  #sheet.two img{width:2in;max-width:2in}
+}
+</style>
+<style id="pageSize">@page{size:4in 6in;margin:0}</style>
+<script src="core.js"></script>
+</head>
+<body>
+<header class="top"><div class="in"><h1>Print station</h1><a href="index.html">Booth</a><a href="studio.html">Studio</a><a href="send.html">Send photos</a></div></header>
+
+<div class="bar" id="bar"><div class="in">
+  <label class="f" style="min-width:240px;flex:1 1 240px">Event<select id="event"></select></label>
+  <label class="f" style="min-width:200px">Show<select id="show"><option value="print">Strips guests asked to print</option><option value="all">Every strip taken</option></select></label>
+  <label class="f" style="min-width:200px">Paper<select id="paper"><option value="4x6">4 × 6 in photo paper</option><option value="sheet">A4 or Letter (prints 4 × 6 in size)</option></select></label>
+  <label class="chk"><input type="checkbox" id="twoUp" checked> Two vertical strips per sheet</label>
+  <label class="chk"><input type="checkbox" id="auto"> Print new strips automatically</label>
+</div></div>
+
+<main><div class="in">
+  <div class="connect" id="connect" hidden>
+    <h2 style="font-size:28px">Connect to your Google Drive</h2>
+    <p class="note">Use the print station link from the Studio, or paste the same backend link and passphrase here.</p>
+    <label class="f">Backend link (Web app URL)<input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label class="f">Passphrase<input id="cKey" type="password" autocomplete="off"></label>
+    <div><button class="btn pri" id="cGo" type="button">Connect</button></div>
+    <p class="note err" id="cErr" aria-live="polite"></p>
+  </div>
+  <div id="live" hidden>
+    <div class="status"><span><span class="dot" id="dot"></span><span id="stat">Starting…</span></span><a class="btn" id="folder" href="#" target="_blank" rel="noopener" hidden>Open the Drive folder</a></div>
+    <div class="wall" id="wall"></div>
+  </div>
+</div></main>
+<div id="sheet"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id),E=PB.esc;
+PB.readSetupHash();
+const st=Object.assign({paper:'4x6',twoUp:true,auto:false,event:'',show:'print'},PB.ls.get('pb-print',{}));
+const keep=()=>PB.ls.set('pb-print',st);
+const strips=new Map();let order=[],since=0,first=true,timer=0,busy=false,printing=false,printQ=[],gen=0;
+
+function setPaper(){$('pageSize').textContent=st.paper==='4x6'?'@page{size:4in 6in;margin:0}':'@page{size:auto;margin:10mm}'}
+async function loadEvents(){
+  const r=await PB.loadThemes(),ts=r.data.themes,live=ts.find(t=>t.id===r.data.active);
+  const names=[...new Set(ts.map(t=>t.name||'Photo booth'))];
+  if(!st.event||!names.includes(st.event))st.event=live?live.name:names[0];
+  $('event').innerHTML=names.map(n=>`<option value="${E(n)}"${n===st.event?' selected':''}>${E(n)}${live&&live.name===n?' (live on the booth)':''}</option>`).join('');
+}
+function card(s){
+  const t=new Date(s.created).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  return `<div class="card${s.fresh&&!s.printed?' fresh':''}" data-id="${E(s.id)}">${s.printed?'<span class="badge done">Printed</span>':s.fresh?'<span class="badge">New</span>':''}
+    ${s.data?`<img src="${s.data}" alt="Strip taken at ${E(t)}">`:'<div class="note" style="height:260px;display:grid;place-items:center">Loading…</div>'}
+    <span class="meta">${E(t)} · ${E(s.name)}</span>
+    <div class="row"><button class="btn pri" type="button" data-print="${E(s.id)}"${s.data?'':' disabled'}>Print</button><button class="btn" type="button" data-save="${E(s.id)}"${s.data?'':' disabled'}>Save</button></div></div>`;
+}
+function draw(){
+  $('wall').innerHTML=order.length?order.map(id=>card(strips.get(id))).join(''):`<div class="empty" style="grid-column:1/-1"><h2>Waiting for the first strip</h2><p>${st.show==='print'?'Strips guests ask to print':'Every strip'} from “${E(st.event)}” appears here a few seconds after it's taken.</p></div>`;
+}
+function setStat(text,state){$('stat').textContent=text;$('dot').className='dot '+(state||'')}
+async function poll(){
+  if(busy||!PB.connected())return;busy=true;const g=gen;
+  try{
+    const r=await PB.api('listStrips',{event:st.event,since,sub:st.show==='print'?'print':''},30000);if(g!==gen)return;
+    if(r.folder){$('folder').href=r.folder;$('folder').hidden=false}
+    const fresh=r.strips.filter(s=>!strips.has(s.id)).sort((a,b)=>a.created-b.created);
+    for(const s of fresh){strips.set(s.id,Object.assign(s,{fresh:!first}));order.unshift(s.id);since=Math.max(since,s.created)}
+    if(fresh.length)draw();
+    for(const s of fresh){
+      try{s.data=(await PB.api('getStrip',{id:s.id},60000)).data}catch(e){continue}
+      if(g!==gen)return;draw();
+      if(s.fresh&&st.auto){printQ.push(s.id);runQueue()}
+    }
+    first=false;
+    setStat(`Watching “${st.event}”. ${order.length} strip${order.length===1?'':'s'} so far. Checked at ${new Date().toLocaleTimeString()}.`,'on');
+  }catch(e){setStat(PB.errText(e)+' Trying again shortly.','bad')}
+  finally{busy=false}
+}
+function printStrip(id){
+  const s=strips.get(id);if(!s||!s.data)return Promise.resolve();
+  return PB.loadImage(s.data).then(img=>{
+    const vertical=img.naturalWidth/img.naturalHeight<.45,two=vertical&&st.twoUp,sh=$('sheet');
+    sh.className=two?'two':'';sh.innerHTML=two?`<img src="${s.data}" alt=""><img src="${s.data}" alt="">`:`<img src="${s.data}" alt="">`;
+    return new Promise(res=>{
+      const done=()=>{removeEventListener('afterprint',done);s.printed=true;draw();res()};
+      addEventListener('afterprint',done);
+      setTimeout(()=>{window.print();setTimeout(()=>{if(!s.printed)done()},1500)},120);
+    });
+  });
+}
+async function runQueue(){
+  if(printing)return;printing=true;
+  while(printQ.length){await printStrip(printQ.shift());await PB.sleep(800)}
+  printing=false;
+}
+function start(){
+  const c=PB.connected();$('connect').hidden=c;$('live').hidden=!c;$('bar').hidden=!c;
+  if(!c)return;
+  loadEvents().then(()=>{restart()}).catch(()=>restart());
+}
+function restart(){
+  gen++;strips.clear();order=[];since=0;first=true;printQ=[];busy=false;draw();setStat('Loading strips…');
+  clearInterval(timer);poll();timer=setInterval(poll,5000);
+}
+
+$('wall').onclick=e=>{
+  const p=e.target.closest('[data-print]'),s=e.target.closest('[data-save]');
+  if(p){printQ.push(p.dataset.print);runQueue()}
+  if(s){const x=strips.get(s.dataset.save);if(x&&x.data)fetch(x.data).then(r=>r.blob()).then(b=>PB.saveFile(b,x.name)).catch(()=>{})}
+};
+$('event').onchange=e=>{st.event=e.target.value;keep();restart()};
+$('show').onchange=e=>{st.show=e.target.value;keep();restart()};
+$('paper').onchange=e=>{st.paper=e.target.value;keep();setPaper()};
+$('twoUp').onchange=e=>{st.twoUp=e.target.checked;keep()};
+$('auto').onchange=e=>{st.auto=e.target.checked;keep()};
+$('cGo').onclick=async()=>{$('cErr').textContent='Connecting…';try{await PB.connect($('cUrl').value,$('cKey').value);$('cErr').textContent='';start()}catch(e){$('cErr').textContent=PB.errText(e)}};
+$('paper').value=st.paper;$('show').value=st.show;$('twoUp').checked=st.twoUp;$('auto').checked=st.auto;setPaper();
+start();
+}
+</script>
+</body>
+</html>

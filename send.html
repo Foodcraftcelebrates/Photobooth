@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Send photos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* VOICE: the host's quiet after-party desk, quick and tidy
+   IDEA: a stack of addressed envelopes, each strip waiting for its guest
+   PICTURE: a list of guests with their strip, their number and a one-tap WhatsApp button
+   COLOUR and TYPE: dark velvet desk, ivory cards, WhatsApp-free brass for the action; Cormorant Garamond with Montserrat controls
+   LAYOUT: header, event and message bar, waiting list, sent list */
+:root{color-scheme:dark;--bg:#1a0d0f;--panel:#26151a;--ink:#f7ecd9;--muted:#d6bea1;--line:#4b2f33;--brass:#e2bf83}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.1}
+.top{background:linear-gradient(#0000 50%,#0007),repeating-linear-gradient(90deg,#4a0810 0,#7a131d 16px,#ad2736 30px,#8a1823 44px,#590b14 60px,#4a0810 72px);padding:16px max(4vw,14px)}
+.in{max-width:1100px;margin:0 auto}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.top h1{font-size:clamp(26px,4vw,34px);margin-right:auto}
+.top a{color:var(--ink);font-weight:600;text-underline-offset:4px;padding:10px 4px}
+.bar{padding:18px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 22px;align-items:start}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+label.f small{font-weight:500;color:var(--muted)}
+select,input,textarea{font:500 16px Montserrat,sans-serif;padding:10px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#140a0c;color:var(--ink);width:100%}
+textarea{min-height:96px;resize:vertical;line-height:1.45}
+.btn{font:600 15px Montserrat,sans-serif;min-height:44px;padding:9px 16px;border-radius:99px;border:1.5px solid var(--line);background:#140a0c;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.btn.pri{border:0;background:linear-gradient(#f5dfae,#c99a5c);color:#3a2210}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{padding:20px max(4vw,14px) 60px}
+.status{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:16px;color:var(--muted)}
+.list{display:grid;gap:12px}
+.card{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.card.sent{opacity:.62}
+.card .th{width:76px;height:100px;border-radius:4px;background:#3a2a2c center/cover no-repeat;box-shadow:0 6px 14px #0008}
+.card .who{display:grid;gap:2px}
+.card .who b{font:600 22px/1.2 "Cormorant Garamond",serif}
+.card .who span{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.card .act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#3e5c43;color:#e7f5e8;margin-left:6px;vertical-align:2px;font-family:Montserrat,sans-serif}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:14px}
+.empty h2{font-size:28px;color:var(--ink);margin-bottom:8px}
+.connect{max-width:560px;display:grid;gap:12px;padding:22px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.note{margin:0;color:var(--muted);font-size:14px}
+.err{color:#ffb4aa}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:700px){.bar .in{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:64px minmax(0,1fr)}.card .th{width:64px;height:84px}.card .act{grid-column:1/-1;justify-content:flex-start}}
+</style>
+<script src="core.js"></script>
+</head>
+<body>
+<header class="top"><div class="in"><h1>Send photos</h1><a href="index.html">Booth</a><a href="studio.html">Studio</a><a href="print.html">Print station</a></div></header>
+
+<div class="bar" id="bar"><div class="in">
+  <div style="display:grid;gap:14px">
+    <label class="f">Event<select id="event"></select></label>
+    <label class="f">Show<select id="show"><option value="todo">Waiting to be sent</option><option value="sent">Already sent</option><option value="all">Everyone who asked</option></select></label>
+  </div>
+  <label class="f">Message <small>{name} becomes the guest's name, {couple} the names on the strip, {link} their photo link</small><textarea id="msg"></textarea></label>
+</div></div>
+
+<main><div class="in">
+  <div class="connect" id="connect" hidden>
+    <h2 style="font-size:28px">Connect to your Google Drive</h2>
+    <p class="note">Use the same backend link and passphrase as the booth, or open the Studio link on this device first.</p>
+    <label class="f">Backend link (Web app URL)<input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label class="f">Passphrase<input id="cKey" type="password" autocomplete="off"></label>
+    <div><button class="btn pri" id="cGo" type="button">Connect</button></div>
+    <p class="note err" id="cErr" aria-live="polite"></p>
+  </div>
+  <div id="live" hidden>
+    <div class="status"><span id="stat">Loading…</span><button class="btn" id="refresh" type="button">Refresh</button></div>
+    <div class="list" id="list"></div>
+    <p class="note" style="margin-top:22px">Guests' numbers and emails are kept in your Google Drive, in Photo Booth › Guests. Under Singapore's PDPA, only use them to send the photos, and delete that folder once everyone has theirs.</p>
+  </div>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id),E=PB.esc;
+PB.readSetupHash();
+const DEF="Hi {name}! Thank you for celebrating with {couple}. Here are your photos from the photo booth: {link}";
+const st=Object.assign({event:'',show:'todo',msg:DEF},PB.ls.get('pb-send',{}));
+const keep=()=>PB.ls.set('pb-send',st);
+let guests=[],thumbs=new Map(),timer=0,busy=false,gen=0;
+
+const fmtPhone=PB.fmtPhone;
+const message=g=>st.msg.replace(/\{name\}/g,g.guestName||'there').replace(/\{couple\}/g,g.title||'us').replace(/\{link\}/g,PB.guestLink(g.id));
+async function loadEvents(){
+  const r=await PB.loadThemes(),ts=r.data.themes,live=ts.find(t=>t.id===r.data.active),names=[...new Set(ts.map(t=>t.name||'Photo booth'))];
+  if(!st.event||!names.includes(st.event))st.event=live?live.name:names[0];
+  $('event').innerHTML=names.map(n=>`<option value="${E(n)}"${n===st.event?' selected':''}>${E(n)}${live&&live.name===n?' (live on the booth)':''}</option>`).join('');
+}
+function card(g){
+  const t=new Date(g.created).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),m=message(g);
+  const wa=g.phone?`<a class="btn pri" data-mark="${E(g.id)}" href="https://wa.me/${E(g.phone)}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">WhatsApp</a>`:'';
+  const em=g.email?`<a class="btn${g.phone?'':' pri'}" data-mark="${E(g.id)}" href="mailto:${encodeURIComponent(g.email)}?subject=${encodeURIComponent('Your photos from '+(g.title||'the photo booth'))}&body=${encodeURIComponent(m)}">Email</a>`:'';
+  const th=thumbs.get(g.id);
+  return `<div class="card${g.sent?' sent':''}"><div class="th"${th?` style="background-image:url('${th}')"`:''} role="img" aria-label="Strip"></div>
+    <div class="who"><b>${E(g.guestName||'Guest')}${g.sent?'<span class="tag">Sent</span>':''}</b><span>${g.phone?E(fmtPhone(g.phone)):''}${g.phone&&g.email?' · ':''}${E(g.email)}</span><span>${E(t)}</span></div>
+    <div class="act">${wa}${em}<button class="btn" type="button" data-copy="${E(g.id)}">Copy link</button><button class="btn" type="button" data-toggle="${E(g.id)}">${g.sent?'Mark as not sent':'Mark as sent'}</button></div></div>`;
+}
+function draw(){
+  const list=guests.filter(g=>st.show==='all'||(st.show==='sent'?g.sent:!g.sent)),todo=guests.filter(g=>!g.sent).length;
+  $('stat').textContent=`${guests.length} guest${guests.length===1?'':'s'} asked for their photos. ${todo} waiting to be sent.`;
+  $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><h2>${st.show==='todo'?'Nothing waiting':'No guests here yet'}</h2><p>When guests tap “Send it to me” at the booth, they appear here.</p></div>`;
+}
+async function loadThumbs(g0){
+  for(const g of guests){
+    if(thumbs.has(g.id))continue;
+    try{thumbs.set(g.id,(await PB.api('guestThumb',{id:g.id},60000)).data||'')}catch(e){thumbs.set(g.id,'')}
+    if(g0!==gen)return;draw();
+  }
+}
+async function poll(){
+  if(busy||!PB.connected())return;busy=true;const g0=gen;
+  try{const r=await PB.api('listGuests',{event:st.event},60000);if(g0!==gen)return;guests=r.guests||[];draw();loadThumbs(g0)}
+  catch(e){$('stat').textContent=PB.errText(e)}
+  finally{busy=false}
+}
+async function mark(id,sent){
+  const g=guests.find(x=>x.id===id);if(!g)return;g.sent=sent;draw();
+  try{await PB.api('markSent',{id,sent},30000)}catch(e){g.sent=!sent;draw();$('stat').textContent="Couldn't update: "+PB.errText(e)}
+}
+function start(){
+  const c=PB.connected();$('connect').hidden=c;$('live').hidden=!c;$('bar').hidden=!c;
+  if(!c)return;
+  loadEvents().catch(()=>{}).then(restart);
+}
+function restart(){gen++;guests=[];busy=false;draw();$('stat').textContent='Loading…';clearInterval(timer);poll();timer=setInterval(poll,30000)}
+
+$('list').addEventListener('click',async e=>{
+  const m=e.target.closest('[data-mark]'),c=e.target.closest('[data-copy]'),t=e.target.closest('[data-toggle]');
+  if(m){const g=guests.find(x=>x.id===m.dataset.mark);if(g&&!g.sent)setTimeout(()=>mark(g.id,true),400)}
+  if(c){const g=guests.find(x=>x.id===c.dataset.copy);if(!g)return;const link=PB.guestLink(g.id);
+    try{await navigator.clipboard.writeText(link);c.textContent='Copied'}catch(err){prompt('Copy this link',link)}setTimeout(()=>{c.textContent='Copy link'},2000)}
+  if(t){const g=guests.find(x=>x.id===t.dataset.toggle);if(g)mark(g.id,!g.sent)}
+});
+$('event').onchange=e=>{st.event=e.target.value;keep();restart()};
+$('show').onchange=e=>{st.show=e.target.value;keep();draw()};
+$('msg').oninput=e=>{st.msg=e.target.value||DEF;keep();draw()};
+$('refresh').onclick=()=>poll();
+$('cGo').onclick=async()=>{$('cErr').textContent='Connecting…';try{await PB.connect($('cUrl').value,$('cKey').value);$('cErr').textContent='';start()}catch(e){$('cErr').textContent=PB.errText(e)}};
+$('show').value=st.show;$('msg').value=st.msg;
+start();
+}
+</script>
+</body>
+</html>

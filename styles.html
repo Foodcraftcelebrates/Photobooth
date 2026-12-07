@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose your photo booth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* VOICE: a boutique lookbook handed to a couple, warm and assured
+   IDEA: a printed catalogue of booths, each page a working booth
+   PICTURE: six live booth previews, each wearing the couple's names
+   COLOUR and TYPE: ivory paper, bordeaux ink, brass accents; Cormorant Garamond headings, Montserrat for small print
+   LAYOUT: title and names field, a two- or three-column grid of booths, what's included */
+:root{color-scheme:light;--bg:#f6f0e6;--paper:#fffdf9;--ink:#2b1d16;--muted:#6f5c4b;--line:#e2d4c1;--acc:#6b1420}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance}
+.top{height:16px;background:repeating-linear-gradient(90deg,#4a0810 0,#7a131d 10px,#ad2736 19px,#8a1823 28px,#4a0810 38px)}
+header{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,56px) max(4vw,16px) 8px;display:grid;gap:14px;justify-items:center;text-align:center}
+header h1{font-size:clamp(38px,6vw,56px);color:var(--acc)}
+header p{margin:0;max-width:56ch;color:var(--muted);font-size:17px}
+.names{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:6px}
+.names label{font-weight:600;font-size:15px}
+.names input{font:500 17px Montserrat,sans-serif;min-height:48px;padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:min(300px,80vw)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(18px,3vw,30px)}
+.card{display:grid;gap:12px;align-content:start;padding:14px 14px 18px;border-radius:18px;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 28px -14px #0004}
+.shot{position:relative;aspect-ratio:1100/860;overflow:hidden;border-radius:12px;background:#1a0d0f}
+.shot iframe{position:absolute;left:0;top:0;width:1100px;height:860px;border:0;transform-origin:0 0;transform:scale(var(--s,.3));pointer-events:none}
+.card h2{font-size:30px;padding:0 4px}
+.card p{margin:0;padding:0 4px;color:var(--muted)}
+.card a{justify-self:start;margin:0 4px;display:inline-flex;align-items:center;min-height:46px;padding:10px 22px;border-radius:99px;background:var(--acc);color:#fbf0dc;font-weight:600;text-decoration:none}
+.card a:hover{filter:brightness(1.1)}
+.inc{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px) 56px}
+.inc div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px 26px;padding:22px clamp(18px,3vw,30px);border-radius:18px;background:var(--paper);border:1px solid var(--line)}
+.inc h2{font-size:30px;margin-bottom:14px;text-align:center}
+.inc p{margin:0;color:var(--muted)}
+.inc b{display:block;color:var(--ink);font-family:"Cormorant Garamond",serif;font-size:21px;font-weight:600}
+:focus-visible{outline:3px solid #c98a2e;outline-offset:3px}
+</style>
+<script src="core.js"></script>
+</head>
+<body>
+<div class="top"></div>
+<header>
+  <h1>Choose your photo booth</h1>
+  <p>Six booth styles, each designed with your names, colours and strip. Tap “Try it” to take a practice strip with sample photos.</p>
+  <div class="names"><label for="nm">See your names on every booth</label><input id="nm" maxlength="30" placeholder="e.g. Kalen &amp; Hazel" autocomplete="off"></div>
+</header>
+<main id="grid"></main>
+<section class="inc">
+  <h2>Every booth includes</h2>
+  <div>
+    <p><b>Your own design</b>Names, date and colours on the booth and on every strip.</p>
+    <p><b>Instant prints</b>A 2×2 photo card or classic vertical strips, printed on the spot.</p>
+    <p><b>Digital copies</b>Guests scan a QR code for their GIF and strip, or have them sent by WhatsApp.</p>
+    <p><b>Every photo saved</b>All strips are backed up for you to keep after the event.</p>
+  </div>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id),E=PB.esc;
+const booth=document.documentElement.dataset.booth||'index.html';
+$('grid').innerHTML=Object.entries(PB.SKINS).map(([k,v])=>`<article class="card">
+  <div class="shot"><iframe src="${booth}#card-${k}" title="${E(v.label)} preview" tabindex="-1" loading="lazy"></iframe></div>
+  <h2>${E(v.label)}</h2><p>${E(v.blurb)}</p><a href="${booth}#demo-${k}" target="_blank" rel="noopener">Try it</a></article>`).join('');
+const ro=new ResizeObserver(es=>{for(const e of es)e.target.style.setProperty('--s',(e.target.clientWidth/1100).toFixed(4))});
+document.querySelectorAll('.shot').forEach(el=>ro.observe(el));
+$('nm').value=String(PB.ls.get('pb-demo-names','')||'');
+let t=0;$('nm').oninput=e=>{clearTimeout(t);t=setTimeout(()=>PB.ls.set('pb-demo-names',e.target.value.trim()),250)};
+}
+</script>
+</body>
+</html>
