@@ -528,7 +528,7 @@ PB.makeGif = async o => {
 PB.cleanPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 8 && /^[3689]/.test(d)) d = '65' + d; return d.length >= 8 && d.length <= 15 ? d : ''; };
 PB.fmtPhone = d => d.length === 10 && d.startsWith('65') ? '+65 ' + d.slice(2, 6) + ' ' + d.slice(6) : '+' + d;
 PB.cleanEmail = v => { v = String(v || '').trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : ''; };
-PB.scriptId = () => { const m = String(PB.cfg().url || '').match(/\/macros\/s\/([^/?#]+)\/exec/); return m ? m[1] : ''; };
+PB.scriptId = () => { const m = String(PB.cfg().url || '').match(/\/macros\/(?:[^/]+\/)?s\/([^/?#]+)\/exec/); return m ? m[1] : ''; };
 PB.guestLink = id => new URL('get.html', location.href).href + '?s=' + encodeURIComponent(PB.scriptId()) + '&g=' + encodeURIComponent(id);
 
 /* ---------- Storage (IndexedDB with in-memory fallback) ---------- */
@@ -580,12 +580,15 @@ PB.errText = e => {
   if (m === 'bad_key') return "That passphrase doesn't match the KEY in your script.";
   if (m === 'not_connected') return 'Not connected to Google Drive yet.';
   if (m === 'bad_reply') return "Google sent back a page instead of data. Check the deployment is a Web app with access for Anyone.";
-  if (/Failed to fetch|NetworkError|Load failed|abort|network/i.test(m)) return "Couldn't reach Google. Check the internet connection and that the script is deployed for Anyone.";
+  if (/Failed to fetch|NetworkError|Load failed|abort|network/i.test(m)) return "Google didn't let the Studio in. In Apps Script go to Deploy \u203a Manage deployments \u203a edit (pencil), set Who has access to Anyone, Version to New version, then Deploy. Also check the internet connection.";
   return m;
 };
 PB.connect = async (url, key) => {
   url = String(url || '').trim();
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) throw new Error('The link should start with https://script.google.com/');
+  url = url.replace(/[?#].*$/, '').replace(/\/u\/\d+\//, '/');
+  if (/googleusercontent\.com/.test(url)) throw new Error("That's the page Google opened, not the script link. In Apps Script go to Deploy \u203a Manage deployments and copy the Web app URL ending in /exec.");
+  if (/\/dev$/.test(url)) throw new Error("That's a test link ending in /dev, which only works for you in the editor. Copy the Web app URL ending in /exec from Deploy \u203a Manage deployments.");
+  if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(url)) throw new Error('Paste the Web app URL from Deploy \u203a Manage deployments. It starts with https://script.google.com/macros/s/ and ends in /exec.');
   const prev = PB.cfg();
   PB.setCfg({ url, key: String(key || '').trim() });
   try { return await PB.api('ping', {}, 25000); } catch (e) { PB.setCfg(prev); throw e; }

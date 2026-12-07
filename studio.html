@@ -97,7 +97,7 @@ code{font:13px ui-monospace,Menlo,monospace;background:#efe5d8;padding:1px 5px;b
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.tlist{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 @media(max-width:620px){.proof,.grid2{grid-template-columns:minmax(0,1fr)}.fcard{grid-template-columns:minmax(0,1fr)}.fcard img{height:120px}.strip canvas{max-height:420px}}
 </style>
-<script src="core.js?v=8"></script>
+<script src="core.js?v=9"></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -291,7 +291,9 @@ $('editor').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const t=T();
   if(b.id==='matchLook'){PB.applySkinLook(t,t.skin);pv.frame=t.frames[0].id;setDirty(true);renderEditor();return}
   if(b.dataset.set){const k=b.dataset.set,v=b.dataset.v;
-    t[k]=k==='colour'?v==='true':k==='countdown'?+v:v;
+    if(k==='skin'){const own=new Set(PB.SKINS[v].frames().map(f=>f.id));
+      if(v!==t.skin||!t.frames.some(f=>own.has(f.id))){PB.applySkinLook(t,v);pv.frame=t.frames[0].id}}
+    else t[k]=k==='colour'?v==='true':k==='countdown'?+v:v;
     if(k==='layout')pv.layout=v;setDirty(true);renderEditor();return}
   if(b.dataset.add){const f=b.dataset.add==='art'?{id:PB.uid(),label:'My artwork',kind:'art',art:{grid:null,vertical:null}}:{id:PB.uid(),label:'New frame',kind:'design',decor:'classic',bg:'#ffffff',ink:'#2b1d16',accent:'#d8c9b4',font:'Cormorant Garamond',from:'SIN',to:'LOVE'};
     t.frames.push(f);pv.frame=f.id;setDirty(true);renderEditor();return}
